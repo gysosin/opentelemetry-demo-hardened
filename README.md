@@ -39,7 +39,7 @@ guidance](./CONTRIBUTING.md).
 If you'd like to extend this demo or maintain a fork of it, read our
 [fork guidance](https://opentelemetry.io/docs/demo/forking/).
 
-> **Hardened fork:** all images build on hardened, digest-pinned base images and scan with 0 CRITICAL / 0 HIGH. See [HARDENED.md](HARDENED.md) for building with your own base images.
+> **Hardened fork:** all images build on hardened, digest-pinned base images and scan with 0 CRITICAL / 0 HIGH. Pre-built public images: `ghcr.io/gysosin/otel-demo-hardened` (see [MIRROR.md](MIRROR.md)). Build with your own base images: [HARDENED.md](HARDENED.md).
 
 ## Quick start
 
