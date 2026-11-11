@@ -3,8 +3,13 @@
 
 # Two-stage build: Generate service-centric Markdown with Weaver, then serve with mkdocs
 
+ARG WEAVER_IMAGE=docker.io/otel/weaver:v0.28.0@sha256:5857bb81d8cc7ed608cdcae37c4b459eb020f21dd4acade35f7933cd6762fbcc
+ARG BUILD_IMAGE=cgr.dev/chainguard/python:latest-dev@sha256:14cedd98a16366409aa2b50c427b9b31c57eb5d29ea1f503b13c7456011f727a
+# The runtime needs a shell (envsubst) and the nginx otel module, so it is the newest patched nginx-unprivileged alpine-otel
+ARG RUNTIME_IMAGE=docker.io/nginxinc/nginx-unprivileged:alpine-otel@sha256:d3c3765065f95ae1b98396275d445b687a1a0611561505afa584335359209213
+
 # Stage 1: Generate Markdown files from telemetry schema using Weaver
-FROM docker.io/otel/weaver:v0.28.0@sha256:5857bb81d8cc7ed608cdcae37c4b459eb020f21dd4acade35f7933cd6762fbcc AS registry-builder
+FROM ${WEAVER_IMAGE} AS registry-builder
 
 WORKDIR /home/weaver
 
@@ -25,7 +30,9 @@ RUN /weaver/weaver registry package \
     --v2
 
 # Stage 2: Build static site
-FROM docker.io/library/python:3.15.0-slim-bookworm@sha256:0e019bbdfb5d9874cb2389f1c2884b64aa2ac97c99960b5bc521cef978c0617d AS site-builder
+FROM ${BUILD_IMAGE} AS site-builder
+
+USER root
 
 WORKDIR /app
 
@@ -40,8 +47,11 @@ RUN mv /app/docs/mkdocs.yml /app/mkdocs.yml && \
     mkdocs build --clean
 
 # Stage 3: Serve with nginx (tiny!)
-FROM docker.io/nginxinc/nginx-unprivileged:1.31.2-alpine3.23-otel@sha256:1490cbf02ddba36ae75ef947b570166c805a178898ebfbc3bb889e7580820052
+FROM ${RUNTIME_IMAGE}
 
+# Pull in Alpine security fixes newer than the base image
+USER root
+RUN apk upgrade --no-cache
 USER 101
 
 COPY --from=site-builder /app/site /static
