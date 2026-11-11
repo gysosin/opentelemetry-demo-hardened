@@ -1,19 +1,23 @@
 # Copyright The OpenTelemetry Authors
 # SPDX-License-Identifier: Apache-2.0
 
+ARG BUILD_IMAGE=cgr.dev/chainguard/ruby:latest-dev@sha256:782523cf9ef4b083e1365651fcd578eba0ce6df8a33f454d8d60a7c61238524a
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/ruby:latest@sha256:b37d7a8228febf6ea887872def1eaa4f2157730055c49ec35b055e37ab9ebdc3
 
-FROM docker.io/library/ruby:4.0.5-alpine3.22@sha256:fae3127404cb61d6897d7eed08e65ec7ccc96ba0542dc7c44712efa9b2ef78f0 AS builder
+FROM ${BUILD_IMAGE} AS builder
+
+ENV BUNDLE_PATH=/bundle
+WORKDIR /email_server
 
 COPY ./src/email/Gemfile Gemfile
 COPY ./src/email/Gemfile.lock Gemfile.lock
 
-RUN apk update && \
-    apk add make gcc musl-dev gcompat && \
-    bundle install
+USER root
+RUN bundle install && chown -R nonroot:nonroot /bundle
 
-FROM docker.io/library/ruby:4.0.5-alpine3.22@sha256:fae3127404cb61d6897d7eed08e65ec7ccc96ba0542dc7c44712efa9b2ef78f0
+FROM ${RUNTIME_IMAGE}
 
-COPY --from=builder /usr/local/bundle/ /usr/local/bundle/
+COPY --from=builder /bundle/ /bundle/
 
 WORKDIR /email_server
 
@@ -25,4 +29,6 @@ COPY ./src/email/email_server.rb email_server.rb
 
 ARG EMAIL_PORT=6060
 EXPOSE ${EMAIL_PORT}
-ENTRYPOINT ["bundle", "exec", "ruby", "email_server.rb"]
+# the hardened runtime has no bundler: resolve the bundled gems through GEM_PATH
+ENV GEM_PATH=/bundle/ruby/4.0.0:/usr/lib/ruby/gems/4.0.0
+ENTRYPOINT ["ruby", "email_server.rb"]
