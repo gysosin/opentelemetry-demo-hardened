@@ -8,9 +8,12 @@ ARG RUNTIME_IMAGE=cgr.dev/chainguard/static:latest@sha256:fc42af33e643f20d08baf0
 
 FROM ${BUILD_IMAGE} AS builder
 ARG PROMETHEUS_VERSION=v3.16.0
+# tags can move; the build fails unless the tag still points at this commit
+ARG PROMETHEUS_COMMIT=e2e28adeee2c5883d000fc82aca6008cfbf7e96d
 ARG GO_BUMPS="golang.org/x/net@v0.62.0"
 WORKDIR /src
-RUN git clone --depth 1 --branch ${PROMETHEUS_VERSION} https://github.com/prometheus/prometheus.git .
+RUN git clone --depth 1 --branch ${PROMETHEUS_VERSION} https://github.com/prometheus/prometheus.git . \
+ && test "$(git rev-parse HEAD)" = "${PROMETHEUS_COMMIT}"
 ADD --checksum=sha256:000a45231f6dd22a5703218aad3ee11da125c8a44d1824a27670416c07531001 \
     https://github.com/prometheus/prometheus/releases/download/v3.16.0/prometheus-web-ui-3.16.0.tar.gz /tmp/web-ui.tar.gz
 RUN apk add --no-cache bash && mkdir /tmp/ui && tar -xzf /tmp/web-ui.tar.gz -C /tmp/ui \

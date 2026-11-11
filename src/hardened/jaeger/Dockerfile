@@ -8,10 +8,13 @@ ARG RUNTIME_IMAGE=cgr.dev/chainguard/static:latest@sha256:fc42af33e643f20d08baf0
 
 FROM ${BUILD_IMAGE} AS builder
 ARG JAEGER_VERSION=v2.23.0
+# tags can move; the build fails unless the tag still points at this commit
+ARG JAEGER_COMMIT=d723f91447f29a345c288f37eb8d1ce7807bc0be
 ARG GO_BUMPS="golang.org/x/net@v0.62.0"
 RUN apk add --no-cache curl jq bash
 WORKDIR /src
-RUN git clone --branch ${JAEGER_VERSION} --recurse-submodules https://github.com/jaegertracing/jaeger.git .
+RUN git clone --branch ${JAEGER_VERSION} --recurse-submodules https://github.com/jaegertracing/jaeger.git . \
+ && test "$(git rev-parse HEAD)" = "${JAEGER_COMMIT}"
 RUN make build-ui
 RUN go get ${GO_BUMPS} && go mod tidy
 RUN CGO_ENABLED=0 go build -trimpath \

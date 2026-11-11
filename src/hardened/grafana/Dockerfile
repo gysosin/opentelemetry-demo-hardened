@@ -18,17 +18,25 @@ FROM ${UPSTREAM_IMAGE} AS upstream
 FROM ${BUILD_IMAGE} AS builder
 ARG GRAFANA_VERSION=13.3.1
 ARG PROMETHEUS_DS_VERSION=v13.2.5
+# tags can move; the build fails unless the tag still points at this commit
+ARG PROMETHEUS_DS_COMMIT=477c763fc43025630388ad21f9cff2ea526de9f2
 ARG JAEGER_DS_VERSION=v13.0.8
+# tags can move; the build fails unless the tag still points at this commit
+ARG JAEGER_DS_COMMIT=7bf6c164d58b6e5d6793ac35957f4cd4d2a9236d
 ARG OPENSEARCH_DS_VERSION=v2.34.6
+# tags can move; the build fails unless the tag still points at this commit
+ARG OPENSEARCH_DS_COMMIT=3894edb0cdae6cfb914bec4eed5bbef87978f18a
 ARG GO_BUMPS="golang.org/x/net@v0.62.0"
 ARG REMOVE_BUNDLED_PLUGINS="cloudwatch grafana-postgresql-datasource grafana-pyroscope-datasource influxdb loki mssql mysql opentsdb stackdriver tempo zipkin"
 
 WORKDIR /src/prometheus
 RUN git clone --depth 1 --branch ${PROMETHEUS_DS_VERSION} https://github.com/grafana/grafana-prometheus-datasource.git . \
+ && test "$(git rev-parse HEAD)" = "${PROMETHEUS_DS_COMMIT}" \
  && go get ${GO_BUMPS} && go mod tidy \
  && CGO_ENABLED=0 go build -trimpath -o /out/gpx_grafana-prometheus-datasource_linux_amd64 ./pkg
 WORKDIR /src/jaeger
 RUN git clone --depth 1 --branch ${JAEGER_DS_VERSION} https://github.com/grafana/grafana-jaeger-datasource.git . \
+ && test "$(git rev-parse HEAD)" = "${JAEGER_DS_COMMIT}" \
  && go get ${GO_BUMPS} && go mod tidy \
  && CGO_ENABLED=0 go build -trimpath -o /out/gpx_grafana-jaeger-datasource_linux_amd64 ./pkg
 
@@ -36,6 +44,7 @@ RUN git clone --depth 1 --branch ${JAEGER_DS_VERSION} https://github.com/grafana
 WORKDIR /src/opensearch
 RUN apk add --no-cache unzip \
  && git clone --depth 1 --branch ${OPENSEARCH_DS_VERSION} https://github.com/grafana/opensearch-datasource.git . \
+ && test "$(git rev-parse HEAD)" = "${OPENSEARCH_DS_COMMIT}" \
  && go get ${GO_BUMPS} && go mod tidy \
  && CGO_ENABLED=0 go build -trimpath -o /out/gpx_opensearch-datasource_linux_amd64 ./pkg
 ADD --checksum=sha256:ec5f02d3000366a2f093081c69123d5a4702d0a284f0bd439a8b70da731ae6aa \
