@@ -30,6 +30,8 @@ services:
 
   firepit:
     image: ${FIREPIT_IMAGE}
+    build:
+      context: ./src/hardened/firepit
     container_name: firepit
     ports:
       - "${FIREPIT_PORT}"

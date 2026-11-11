@@ -700,6 +700,8 @@ services:
   # Flagd, feature flagging service
   flagd:
     image: ${FLAGD_IMAGE}
+    build:
+      context: ./src/hardened/flagd
     container_name: flagd
     deploy:
       resources:
