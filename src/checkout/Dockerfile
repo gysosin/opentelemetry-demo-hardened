@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
-FROM docker.io/library/golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0 AS builder
+ARG BUILD_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:f450a170b9601bb864ba86e5d3418eb8009434378f2b0565a8eb5c82774f4b51
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/static:latest@sha256:fc42af33e643f20d08baf03cddcc1c02ba57052dfb02edb0d79f3fc47bcea8d9
+
+FROM ${BUILD_IMAGE} AS builder
 
 WORKDIR /usr/src/app/
 
@@ -19,14 +22,16 @@ COPY ./src/checkout/main.go main.go
 
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags "-s -w" -o checkout main.go
 
-FROM ghcr.io/grpc-ecosystem/grpc-health-probe:v0.4.61@sha256:9df7b8dfbaf01d20eaedcd6de084c557074046f87cfc0413b7939ae18087c249 AS grpc-health-probe
+# Built from source with the build image's Go toolchain so the probe carries no stdlib/x-net CVEs.
+FROM ${BUILD_IMAGE} AS grpc-health-probe
+RUN GOBIN=/out CGO_ENABLED=0 go install github.com/grpc-ecosystem/grpc-health-probe@v0.4.62
 
-FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
+FROM ${RUNTIME_IMAGE}
 
 WORKDIR /usr/src/app/
 
 COPY --from=builder /usr/src/app/checkout/ ./
-COPY --from=grpc-health-probe /ko-app/grpc-health-probe /bin/grpc_health_probe
+COPY --from=grpc-health-probe /out/grpc-health-probe /bin/grpc_health_probe
 
 ARG CHECKOUT_PORT=5050
 EXPOSE ${CHECKOUT_PORT}
