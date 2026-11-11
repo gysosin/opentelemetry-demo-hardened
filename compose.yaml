@@ -803,7 +803,8 @@ services:
     restart: unless-stopped
     ports:
       - ${POSTGRES_PORT}
-    command: postgres -c shared_preload_libraries=pg_stat_statements
+    # leading "-" lets both the official and Chainguard entrypoints prepend `postgres`
+    command: -c shared_preload_libraries=pg_stat_statements
     environment:
       - POSTGRES_PASSWORD
     healthcheck:
@@ -814,6 +815,7 @@ services:
       retries: 10
     volumes:
       - ./src/postgresql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./src/postgresql/init.sql:/var/lib/postgres/initdb/init.sql  # Chainguard postgres init dir
     logging: *logging
 
   # Valkey used by Cart service
