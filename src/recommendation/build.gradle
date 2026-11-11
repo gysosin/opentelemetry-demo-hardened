@@ -45,6 +45,11 @@ dependencies {
             "dev.openfeature.contrib.providers:flagd:${flagdProviderVersion}",
             "dev.openfeature.contrib.hooks:otel:${openFeatureOtelHookVersion}"
 
+    // transitive guava 33.6.0 has CVE-2026-102554, fixed in 33.7.2
+    constraints {
+        implementation "com.google.guava:guava:33.7.2-jre"
+    }
+
     testImplementation "org.springframework.boot:spring-boot-starter-grpc-server-test",
             "io.opentelemetry:opentelemetry-sdk-testing"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"

@@ -1,8 +1,11 @@
 # Copyright The OpenTelemetry Authors
 # SPDX-License-Identifier: Apache-2.0
 
+ARG BUILD_IMAGE=cgr.dev/chainguard/jdk:latest-dev@sha256:f036aad506ed5706eea3da6d865bebff6835d653200146413839fa44c37989fe
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/jre:latest@sha256:f497aca131c1c508967051af16c8f8b404efa174d9064235fa8862ae4877dc5e
 
-FROM --platform=${BUILDPLATFORM} docker.io/library/eclipse-temurin:24.0.2_12-jdk@sha256:7493205ffe6caa8074fa8a06a276bb1c5ac41d3dd0fd43a0db66d7f776e80b3e AS builder
+FROM --platform=${BUILDPLATFORM} ${BUILD_IMAGE} AS builder
+USER root
 WORKDIR /usr/src/app/
 
 COPY ./src/ad/gradlew* ./src/ad/settings.gradle* ./src/ad/build.gradle ./
@@ -19,12 +22,12 @@ RUN ./gradlew installDist -PprotoSourceDir=./proto
 
 # -----------------------------------------------------------------------------
 
-FROM docker.io/library/eclipse-temurin:24.0.2_12-jre@sha256:8cb2387a28af84cf0db0948d9c67d4480192f4e567027a3963f145d218e8b4f2
+FROM ${RUNTIME_IMAGE}
 
 ARG OTEL_JAVA_AGENT_VERSION
 WORKDIR /usr/src/app/
 
-COPY --from=builder /usr/src/app/ ./
+COPY --from=builder /usr/src/app/build/install/opentelemetry-demo-ad/lib/ ./lib/
 ADD --chmod=644 https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v$OTEL_JAVA_AGENT_VERSION/opentelemetry-javaagent.jar /usr/src/app/opentelemetry-javaagent.jar
 ENV JAVA_TOOL_OPTIONS="-javaagent:/usr/src/app/opentelemetry-javaagent.jar -Xmx200m"
 
@@ -32,4 +35,5 @@ ARG AD_PORT=9555
 ARG AD_PROMETHEUS_PORT=9465
 EXPOSE ${AD_PORT}
 EXPOSE ${AD_PROMETHEUS_PORT}
-ENTRYPOINT [ "./build/install/opentelemetry-demo-ad/bin/Ad" ]
+# No shell in the runtime image, so launch the main class directly instead of bin/Ad.
+ENTRYPOINT [ "java", "-cp", "/usr/src/app/lib/*", "oteldemo.AdService" ]
