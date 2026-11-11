@@ -39,6 +39,8 @@ guidance](./CONTRIBUTING.md).
 If you'd like to extend this demo or maintain a fork of it, read our
 [fork guidance](https://opentelemetry.io/docs/demo/forking/).
 
+> **Hardened fork:** all images build on hardened, digest-pinned base images and scan with 0 CRITICAL / 0 HIGH. See [HARDENED.md](HARDENED.md) for building with your own base images.
+
 ## Quick start
 
 You can be up and running with the demo in a few minutes. Check out the docs for

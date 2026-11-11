@@ -42,7 +42,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 300M
+          memory: 400M  # raised from 300M: hardened build OOM-killed at the old limit
     restart: unless-stopped
     ports:
       - "${AD_PORT}"
@@ -64,7 +64,7 @@ services:
       # Workaround on OSX for https://bugs.openjdk.org/browse/JDK-8345296
       - _JAVA_OPTIONS
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/${AD_PORT}'"]
+      test: ["CMD", "/bin/tcp-probe", "localhost:${AD_PORT}"]  # hardened JRE has no shell
       start_period: 20s
       interval: 5s
       timeout: 5s
@@ -126,7 +126,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 20M
+          memory: 40M  # raised from 20M: hardened build OOM-killed at the old limit
     restart: unless-stopped
     ports:
       - "${CHECKOUT_PORT}"
@@ -528,7 +528,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 20M
+          memory: 40M  # raised from 20M: hardened build OOM-killed at the old limit
     restart: unless-stopped
     ports:
       - "${PRODUCT_CATALOG_PORT}"
@@ -635,7 +635,7 @@ services:
       # Workaround on OSX for https://bugs.openjdk.org/browse/JDK-8345296
       - _JAVA_OPTIONS
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/${RECOMMENDATION_PORT}'"]
+      test: ["CMD", "/bin/tcp-probe", "localhost:${RECOMMENDATION_PORT}"]  # hardened JRE has no shell
       start_period: 20s
       interval: 5s
       timeout: 5s
@@ -661,7 +661,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 20M
+          memory: 40M  # raised from 20M: hardened build OOM-killed at the old limit
     restart: unless-stopped
     ports:
       - "${SHIPPING_PORT}"
@@ -738,7 +738,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 200M
+          memory: 300M  # raised from 200M: hardened build OOM-killed at the old limit
     restart: always
     environment:
       - FLAGD_UI_PORT
@@ -752,7 +752,7 @@ services:
     ports:
       - "${FLAGD_UI_PORT}"
     healthcheck:
-      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/${FLAGD_UI_PORT}"]
+      test: ["CMD", "/busybox/nc", "-z", "localhost", "${FLAGD_UI_PORT}"]  # distroless runtime has busybox, no bash
       start_period: 10s
       interval: 5s
       timeout: 5s
@@ -833,7 +833,7 @@ services:
     ports:
       - "${VALKEY_PORT}"
     healthcheck:
-      test: ["CMD-SHELL", "valkey-cli ping"]
+      test: ["CMD", "valkey-cli", "ping"]  # exec form: hardened valkey has no shell
       start_period: 5s
       interval: 5s
       timeout: 3s

@@ -57,7 +57,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 300M
+          memory: 400M  # raised from 300M: hardened build OOM-killed at the old limit
     restart: unless-stopped
     environment:
       - FLAGD_HOST

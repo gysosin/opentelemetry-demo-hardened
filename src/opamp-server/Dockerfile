@@ -31,10 +31,16 @@ RUN sed -i 's|href="/"|href="/opamp/"|g' internal/examples/html/html/agent.html 
 WORKDIR /src/opamp-go/internal/examples
 RUN go get go.opentelemetry.io/otel@v1.47.0 go.opentelemetry.io/otel/sdk@v1.47.0 && go mod tidy && \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /opamp-server ./server
+# Tiny HTTP health probe: the hardened runtime has no shell or wget.
+WORKDIR /src/healthcheck
+RUN printf '%s\n' 'package main' 'import ("net/http";"os";"time")' \
+      'func main(){c:=http.Client{Timeout:3*time.Second};r,err:=c.Get(os.Args[1]);if err!=nil||r.StatusCode>=400{os.Exit(1)}}' > main.go && \
+    go mod init healthcheck && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /healthcheck .
 
 FROM ${RUNTIME_IMAGE}
 
 COPY --from=builder /opamp-server /opamp-server
+COPY --from=builder /healthcheck /healthcheck
 
 EXPOSE 4320
 EXPOSE 4321
