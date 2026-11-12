@@ -16,7 +16,7 @@
 
 ARG BUILD_IMAGE=cgr.dev/chainguard/dotnet-sdk:latest-dev@sha256:3df4b36970671ef8acad2281e68f20518c01fb731d3bfcb8ed56480215d15a3a
 ARG RUNTIME_IMAGE=cgr.dev/chainguard/aspnet-runtime:latest@sha256:5b9697925335d7ca7503afd1f222066b8ffb6498a6f1f48a70ba6dca6dfd8f41
-ARG HEALTH_PROBE_BUILD_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:f450a170b9601bb864ba86e5d3418eb8009434378f2b0565a8eb5c82774f4b51
+ARG HEALTH_PROBE_BUILD_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:9cbc2d08823a882efcd6702d85dba08831efbb8d2de4fe8cc20bae62294ea5fb
 
 FROM --platform=$BUILDPLATFORM ${BUILD_IMAGE} AS base
 USER root

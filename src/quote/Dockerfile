@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
-ARG BUILD_IMAGE=cgr.dev/chainguard/php:latest-dev@sha256:6463a4b6285d96ec01b489439c5b7f36707d9d3e28a99f7febc90cc78247f0d8
+ARG BUILD_IMAGE=cgr.dev/chainguard/php:latest-dev@sha256:01b44be87535e31045e0773e82d31aa6bcc2d3571accebb0adf3b2a6cbdfaf98
 ARG RUNTIME_IMAGE=cgr.dev/chainguard/php:latest@sha256:b7a296d7ba256871d0e4fb0207097a2d136a9261164e7f3af361ee8c2e428f34
 
 FROM ${BUILD_IMAGE} AS vendor

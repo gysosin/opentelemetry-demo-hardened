@@ -4,7 +4,7 @@
 # Two-stage build: Generate service-centric Markdown with Weaver, then serve with mkdocs
 
 ARG WEAVER_IMAGE=docker.io/otel/weaver:v0.28.0@sha256:5857bb81d8cc7ed608cdcae37c4b459eb020f21dd4acade35f7933cd6762fbcc
-ARG BUILD_IMAGE=cgr.dev/chainguard/python:latest-dev@sha256:14cedd98a16366409aa2b50c427b9b31c57eb5d29ea1f503b13c7456011f727a
+ARG BUILD_IMAGE=cgr.dev/chainguard/python:latest-dev@sha256:9f76d277ca81d3079eb3be24c742de3b6598f032fc9943fed6951ff99e581d02
 # The runtime needs a shell (envsubst) and the nginx otel module, so it is the newest patched nginx-unprivileged alpine-otel
 ARG RUNTIME_IMAGE=docker.io/nginxinc/nginx-unprivileged:alpine-otel@sha256:d3c3765065f95ae1b98396275d445b687a1a0611561505afa584335359209213
 
@@ -51,7 +51,8 @@ FROM ${RUNTIME_IMAGE}
 
 # Pull in Alpine security fixes newer than the base image
 USER root
-RUN apk upgrade --no-cache
+# Alpine has no libxml2 >= 2.15.4; nothing here uses xslt/njs (the only libxml2 users), so remove them
+RUN apk upgrade --no-cache && apk del --no-cache nginx-module-xslt nginx-module-njs libxslt libxml2
 USER 101
 
 COPY --from=site-builder /app/site /static

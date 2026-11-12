@@ -50,8 +50,10 @@ dependencies {
     // Pin transitive jars flagged by CVE scans
     implementation("at.yawk.lz4:lz4-java:1.11.4")
     implementation("com.google.guava:guava:33.7.2-jre")
-    implementation("com.fasterxml.jackson.core:jackson-core:2.22.3")
-    implementation("com.fasterxml.jackson.core:jackson-databind:2.22.3")
+    implementation(platform("com.fasterxml.jackson:jackson-bom:2.23.0"))
+    implementation(platform("io.netty:netty-bom:4.2.20.Final"))
+    implementation("com.fasterxml.jackson.core:jackson-core")
+    implementation("com.fasterxml.jackson.core:jackson-databind")
     implementation("com.google.protobuf:protobuf-kotlin:${protobufVersion}")
     implementation("dev.openfeature:sdk:1.23.0")
     implementation("dev.openfeature.contrib.providers:flagd:0.15.0")

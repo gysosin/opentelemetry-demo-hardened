@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-ARG BUILD_IMAGE=cgr.dev/chainguard/gcc-glibc:latest-dev@sha256:2b7b059748514c0492b7d33cd87704fc02ea444c99c2d11d403c0c3e308a2fae
+ARG BUILD_IMAGE=cgr.dev/chainguard/gcc-glibc:latest-dev@sha256:0d4a9840598d5dc21914069b8a065784166e67c858ab480a8499a36e47b86e02
 ARG RUNTIME_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest@sha256:cb7aa4681bef604e99ad3fb6fb365330a3ca24fcee56df0b60b27ac4983409eb
 
 FROM ${BUILD_IMAGE} AS builder

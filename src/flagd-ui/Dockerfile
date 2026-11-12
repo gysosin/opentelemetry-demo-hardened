@@ -12,10 +12,25 @@
 #   - https://hub.docker.com/r/hexpm/elixir/tags - for the build image
 #   - https://hub.docker.com/_/debian/tags?name=bookworm-20250610-slim - for the release image
 #   - https://pkgs.org/ - resource for finding needed packages
-#   - Ex: docker.io/hexpm/elixir:1.20.1-erlang-28.5-debian-trixie-20260610-slim
+#   - Ex: docker.io/hexpm/elixir:1.20.5-erlang-28.5.0.8-debian-trixie-20261104-slim
 #
-ARG BUILD_IMAGE=docker.io/hexpm/elixir:1.20.1-erlang-28.5-debian-trixie-20260610-slim@sha256:d80ab56d5f111c4285f20ea22ade8deafd00968f37722e7c8515070dfe86f98a
-ARG RUNTIME_IMAGE=gcr.io/distroless/cc-debian13:debug-nonroot@sha256:c69d16acb50ae6ee26adfb0645467b507753c0eb91c389afad87914cd2ecf6de
+ARG BUILD_IMAGE=docker.io/hexpm/elixir:1.20.5-erlang-28.5.0.8-debian-trixie-20261104-slim@sha256:26e960d196dcd1f77e2be65e1c82ff8c22e3a688dc7efeb590484d767c5b1930
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest@sha256:cb7aa4681bef604e99ad3fb6fb365330a3ca24fcee56df0b60b27ac4983409eb
+ARG HEALTH_PROBE_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:9cbc2d08823a882efcd6702d85dba08831efbb8d2de4fe8cc20bae62294ea5fb
+ARG BUSYBOX_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest-dev@sha256:1163d1e59aca3fa5cf73c23d5af2f25f88925ceac20dedf9bbd109372628b167
+
+# TCP health probe (same check as upstream's bash /dev/tcp); Chainguard busybox has no nc.
+FROM ${HEALTH_PROBE_IMAGE} AS tcp-probe
+WORKDIR /src
+RUN printf '%s\n' 'package main' 'import ("net";"os";"time")' \
+      'func main(){c,err:=net.DialTimeout("tcp",os.Args[1],3*time.Second);if err!=nil{os.Exit(1)};c.Close()}' > main.go && \
+    go mod init tcpprobe && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /tcp-probe .
+
+FROM ${BUSYBOX_IMAGE} AS busybox
+USER root
+COPY --from=tcp-probe /tcp-probe /out/usr/bin/tcp-probe
+RUN mkdir -p /out/busybox /out/usr/bin /out/usr/lib && cp -a /usr/lib/libcrypt.so.1* /out/usr/lib/ && cp /bin/busybox /out/busybox/busybox && ln -s busybox /out/busybox/sh && \
+    for a in $(/bin/busybox --list); do ln -s /busybox/busybox /out/usr/bin/$a; done
 
 FROM ${BUILD_IMAGE} AS base
 
@@ -88,27 +103,27 @@ RUN mix release
 # the compiled release and other runtime necessities
 FROM ${RUNTIME_IMAGE} AS final
 
-# The release scripts need /bin/sh, hence the distroless "debug" variant (busybox).
-# The bundled ERTS needs glibc OpenSSL 3 + libstdc++, which cc-debian13 provides;
-# wolfi/Chainguard OpenSSL lacks SM4 and the Erlang crypto NIF fails to load.
-# the release scripts use #!/bin/sh and coreutils; link busybox in
-USER root
-RUN ["/busybox/sh", "-c", "ln -s /busybox/sh /bin/sh && for a in basename dirname uname sed readlink cat; do ln -sf /busybox/busybox /bin/$a; done"]
-USER nonroot
+# The release scripts need /bin/sh and coreutils: copy busybox from Chainguard, laid out at /busybox
+# (same path as distroless debug: /busybox/sh).
+# Wolfi busybox links libcrypt, which the runtime image lacks, so it is copied from the -dev image too.
+COPY --from=busybox /out/ /
+USER 65532
 
 ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
-# distroless has no locale files; force UTF-8 file names in the VM
+# no locale files in the runtime image; force UTF-8 file names in the VM
 ENV ELIXIR_ERL_OPTIONS="+fnu"
 
 # set runner ENV
 ENV MIX_ENV="prod"
 
 # Only copy the final release from the build stage
-COPY --from=builder --chown=nonroot:root /app/_build/${MIX_ENV}/rel/flagd_ui /app/
+COPY --from=builder --chown=65532:0 /app/_build/${MIX_ENV}/rel/flagd_ui /app/
 
 # ERTS links libtinfo (ncurses), which distroless lacks; copy it from the build image (arch-neutral glob)
 COPY --from=builder /usr/lib/*-linux-gnu/libtinfo.so.6* /opt/libtinfo/
+# The Erlang crypto NIF needs OpenSSL 3 with SM4; Wolfi's OpenSSL lacks EVP_sm4_*, so use the build image's (Debian) libcrypto (+ zlib, zstd)
+COPY --from=builder /usr/lib/*-linux-gnu/libcrypto.so.3 /usr/lib/*-linux-gnu/libz.so.1* /usr/lib/*-linux-gnu/libzstd.so.1* /opt/libtinfo/
 ENV LD_LIBRARY_PATH=/opt/libtinfo
 
 WORKDIR "/app"

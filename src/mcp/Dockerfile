@@ -1,8 +1,9 @@
 # Copyright The OpenTelemetry Authors
 # SPDX-License-Identifier: Apache-2.0
 
-ARG BUILD_IMAGE=cgr.dev/chainguard/python:latest-dev@sha256:14cedd98a16366409aa2b50c427b9b31c57eb5d29ea1f503b13c7456011f727a
-ARG RUNTIME_IMAGE=cgr.dev/chainguard/python:latest@sha256:e5322b9d32064a645225b8b2419f11127bcf2d8b9927f9514f0acee1e1d25751
+ARG BUILD_IMAGE=cgr.dev/chainguard/python:latest-dev@sha256:9f76d277ca81d3079eb3be24c742de3b6598f032fc9943fed6951ff99e581d02
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest@sha256:cb7aa4681bef604e99ad3fb6fb365330a3ca24fcee56df0b60b27ac4983409eb
+ARG ROOTFS_IMAGE=${BUILD_IMAGE}
 
 FROM ${BUILD_IMAGE} AS builder
 
@@ -20,7 +21,21 @@ RUN pip --python /venv/bin/python install --no-cache-dir --require-hashes -r req
 
 # -----------------------------------------------------------------------------
 
+# Python from apk in a fresh root without sqlite-libs (nothing here imports sqlite3; the package database
+# still lists every other package for scanners)
+FROM ${ROOTFS_IMAGE} AS rootfs
+USER root
+COPY ./src/load-generator/prune_apk.py /prune_apk.py
+RUN apk add --no-cache --root /out --initdb --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories \
+      python-3.15 glibc ld-linux ca-certificates-bundle wolfi-baselayout \
+    && python /prune_apk.py /out sqlite-libs \
+    && echo 'nonroot:x:65532:65532:nonroot:/home/nonroot:/usr/sbin/nologin' >> /out/etc/passwd \
+    && echo 'nonroot:x:65532:' >> /out/etc/group \
+    && install -d -o 65532 -g 65532 /out/home/nonroot \
+    && rm -rf /out/var/cache/apk/*
+
 FROM ${RUNTIME_IMAGE}
+COPY --from=rootfs /out/ /
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -36,4 +51,5 @@ COPY src/mcp/run.py .
 ARG MCP_PORT=8011
 EXPOSE ${MCP_PORT}
 
+USER nonroot
 ENTRYPOINT ["python", "run.py"]

@@ -6,7 +6,8 @@ ARG RUNTIME_IMAGE=docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine3.24-otel@s
 FROM ${RUNTIME_IMAGE}
 
 USER root
-RUN apk upgrade --no-cache
+# Alpine has no libxml2 >= 2.15.4; nothing here uses xslt/njs (the only libxml2 users), so remove them
+RUN apk upgrade --no-cache && apk del --no-cache nginx-module-xslt nginx-module-njs libxslt libxml2
 USER 101
 
 COPY src/image-provider/static/ /static/

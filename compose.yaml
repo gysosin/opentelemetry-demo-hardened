@@ -289,7 +289,7 @@ services:
       - FLAGD_HOST
       - FLAGD_PORT
     healthcheck:
-      test: ["CMD", "/nodejs/bin/node", "-e", "require('net').connect(${FRONTEND_PORT},require('os').hostname(),function(){process.exit(0)}).on('error',function(){process.exit(1)})"]
+      test: ["CMD", "/usr/bin/node", "-e", "require('net').connect(${FRONTEND_PORT},require('os').hostname(),function(){process.exit(0)}).on('error',function(){process.exit(1)})"]
       start_period: 60s
       interval: 10s
       timeout: 10s
@@ -369,7 +369,7 @@ services:
       - CHATBOT_HOST
       - CHATBOT_PORT
     healthcheck:
-      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/${ENVOY_PORT}"]
+      test: ["CMD", "/usr/bin/tcp-probe", "localhost:${ENVOY_PORT}"]  # hardened runtime has no bash
       start_period: 10s
       interval: 5s
       timeout: 5s
@@ -497,7 +497,7 @@ services:
     healthcheck:
       test:
         - "CMD"
-        - "/nodejs/bin/node"
+        - "/usr/bin/node"
         - "-e"
         - >-
           const net=require('net');const c=new net.Socket();
@@ -752,7 +752,7 @@ services:
     ports:
       - "${FLAGD_UI_PORT}"
     healthcheck:
-      test: ["CMD", "/busybox/nc", "-z", "localhost", "${FLAGD_UI_PORT}"]  # distroless runtime has busybox, no bash
+      test: ["CMD", "/usr/bin/tcp-probe", "localhost:${FLAGD_UI_PORT}"]  # hardened runtime has no bash
       start_period: 10s
       interval: 5s
       timeout: 5s
@@ -797,6 +797,9 @@ services:
   # PostgreSQL database for the astronomy demo
   astronomy-db:
     image: ${POSTGRES_IMAGE}
+    build:
+      context: ./
+      dockerfile: ./src/hardened/postgres/Dockerfile
     container_name: astronomy-db
     deploy:
       resources:
@@ -849,6 +852,8 @@ services:
   # Add compose.observability.yaml to enable Jaeger, Prometheus, OpenSearch, Grafana, and OpAMP.
   otel-collector:
     image: ${COLLECTOR_CONTRIB_IMAGE}
+    build:
+      context: ./src/hardened/otel-collector-contrib
     container_name: otel-collector
     deploy:
       resources:

@@ -3,14 +3,14 @@
 
 # Prometheus rebuilt from the release tag with the newest Go toolchain and bumped modules.
 # The web UI is not rebuilt: the release's prebuilt prometheus-web-ui tarball is embedded (builtinassets).
-ARG BUILD_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:f450a170b9601bb864ba86e5d3418eb8009434378f2b0565a8eb5c82774f4b51
+ARG BUILD_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:9cbc2d08823a882efcd6702d85dba08831efbb8d2de4fe8cc20bae62294ea5fb
 ARG RUNTIME_IMAGE=cgr.dev/chainguard/static:latest@sha256:fc42af33e643f20d08baf03cddcc1c02ba57052dfb02edb0d79f3fc47bcea8d9
 
 FROM ${BUILD_IMAGE} AS builder
 ARG PROMETHEUS_VERSION=v3.16.0
 # tags can move; the build fails unless the tag still points at this commit
 ARG PROMETHEUS_COMMIT=e2e28adeee2c5883d000fc82aca6008cfbf7e96d
-ARG GO_BUMPS="golang.org/x/net@v0.62.0"
+ARG GO_BUMPS="golang.org/x/net@v0.62.0 github.com/prometheus/alertmanager@v0.35.0"
 WORKDIR /src
 RUN git clone --depth 1 --branch ${PROMETHEUS_VERSION} https://github.com/prometheus/prometheus.git . \
  && test "$(git rev-parse HEAD)" = "${PROMETHEUS_COMMIT}"
