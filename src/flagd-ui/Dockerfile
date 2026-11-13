@@ -17,20 +17,23 @@
 ARG BUILD_IMAGE=docker.io/hexpm/elixir:1.20.5-erlang-28.5.0.8-debian-trixie-20261104-slim@sha256:26e960d196dcd1f77e2be65e1c82ff8c22e3a688dc7efeb590484d767c5b1930
 ARG RUNTIME_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest@sha256:cb7aa4681bef604e99ad3fb6fb365330a3ca24fcee56df0b60b27ac4983409eb
 ARG HEALTH_PROBE_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:9cbc2d08823a882efcd6702d85dba08831efbb8d2de4fe8cc20bae62294ea5fb
-ARG BUSYBOX_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest-dev@sha256:1163d1e59aca3fa5cf73c23d5af2f25f88925ceac20dedf9bbd109372628b167
+ARG APK_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest-dev@sha256:1163d1e59aca3fa5cf73c23d5af2f25f88925ceac20dedf9bbd109372628b167
 
-# TCP health probe (same check as upstream's bash /dev/tcp); Chainguard busybox has no nc.
+# TCP health probe (same check as upstream's bash /dev/tcp).
 FROM ${HEALTH_PROBE_IMAGE} AS tcp-probe
 WORKDIR /src
 RUN printf '%s\n' 'package main' 'import ("net";"os";"time")' \
       'func main(){c,err:=net.DialTimeout("tcp",os.Args[1],3*time.Second);if err!=nil{os.Exit(1)};c.Close()}' > main.go && \
     go mod init tcpprobe && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /tcp-probe .
 
-FROM ${BUSYBOX_IMAGE} AS busybox
+# Shell and utilities for the release scripts, installed with apk into a fresh root (no busybox): dash is /bin/sh,
+# coreutils/sed/grep/gawk cover dirname, cut, date, dd, od, sed, grep and awk. The apk db is kept so scanners see every package.
+FROM ${APK_IMAGE} AS shell-rootfs
 USER root
+RUN apk add --no-cache --root /out --initdb --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories \
+      dash coreutils sed grep gawk glibc ld-linux wolfi-baselayout && rm -rf /out/var/cache/apk/* \
+    && ln -sf dash /out/usr/bin/sh
 COPY --from=tcp-probe /tcp-probe /out/usr/bin/tcp-probe
-RUN mkdir -p /out/busybox /out/usr/bin /out/usr/lib && cp -a /usr/lib/libcrypt.so.1* /out/usr/lib/ && cp /bin/busybox /out/busybox/busybox && ln -s busybox /out/busybox/sh && \
-    for a in $(/bin/busybox --list); do ln -s /busybox/busybox /out/usr/bin/$a; done
 
 FROM ${BUILD_IMAGE} AS base
 
@@ -103,10 +106,8 @@ RUN mix release
 # the compiled release and other runtime necessities
 FROM ${RUNTIME_IMAGE} AS final
 
-# The release scripts need /bin/sh and coreutils: copy busybox from Chainguard, laid out at /busybox
-# (same path as distroless debug: /busybox/sh).
-# Wolfi busybox links libcrypt, which the runtime image lacks, so it is copied from the -dev image too.
-COPY --from=busybox /out/ /
+# The release scripts need /bin/sh and a few utilities: dash + coreutils etc. (no busybox)
+COPY --from=shell-rootfs /out/ /
 USER 65532
 
 ENV LANG=C.UTF-8
@@ -137,4 +138,5 @@ EXPOSE ${FLAGD_UI_PORT}
 # ENTRYPOINT ["/tini", "--"]
 
 ENTRYPOINT []
-CMD ["/busybox/sh", "-c", "ulimit -n 65536 && exec /app/bin/server"]
+# open-files limit (65536) is set by compose `ulimits`, so no shell wrapper is needed
+CMD ["/app/bin/server"]

@@ -204,7 +204,7 @@ services:
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES},service.criticality=high
       - OTEL_SERVICE_NAME=currency
     healthcheck:
-      test: ["CMD-SHELL", "nc -z localhost ${CURRENCY_PORT}"]
+      test: ["CMD", "/usr/bin/tcp-probe", "localhost:${CURRENCY_PORT}"]
       start_period: 10s
       interval: 5s
       timeout: 5s
@@ -408,7 +408,7 @@ services:
       - OTEL_RESOURCE_ATTRIBUTES=${OTEL_RESOURCE_ATTRIBUTES},service.criticality=low
       - OTEL_SERVICE_NAME=image-provider
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:${IMAGE_PROVIDER_PORT}/status"]
+      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/localhost/${IMAGE_PROVIDER_PORT}; printf 'GET /status HTTP/1.0\\r\\n\\r\\n' >&3; read -r l <&3; [[ $$l == *' 200 '* ]]"]
       start_period: 10s
       interval: 5s
       timeout: 5s
@@ -740,6 +740,10 @@ services:
         limits:
           memory: 300M  # raised from 200M: hardened build OOM-killed at the old limit
     restart: always
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     environment:
       - FLAGD_UI_PORT
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_HTTP}
@@ -787,7 +791,7 @@ services:
       - OTEL_COLLECTOR_PORT_GRPC
       - OTEL_SERVICE_NAME=telemetry-docs
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:${TELEMETRY_DOCS_PORT}/"]
+      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/localhost/${TELEMETRY_DOCS_PORT}; printf 'GET / HTTP/1.0\\r\\n\\r\\n' >&3; read -r l <&3; [[ $$l == *' 200 '* ]]"]
       start_period: 10s
       interval: 5s
       timeout: 5s

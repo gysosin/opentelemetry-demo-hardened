@@ -1,4 +1,4 @@
-load_module modules/ngx_otel_module.so;
+load_module /usr/lib/nginx/modules/ngx_otel_module.so;
 
 pid /tmp/nginx.pid;
 
@@ -7,6 +7,8 @@ events {
 }
 
 http {
+    access_log /dev/stdout;
+
     # Map URIs to low-cardinality route patterns
     map $uri $otel_route {
         ~^/attributes/[^/]+\.html$  "/attributes/{business_domain}";
@@ -28,7 +30,7 @@ http {
     otel_span_name "$request_method $otel_route";
 
 
-    include mime.types;
+    include /etc/nginx/mime.types;
     sendfile on;
     server {
         listen ${TELEMETRY_DOCS_PORT};
@@ -63,7 +65,6 @@ http {
         location /status {
             otel_trace off;
             stub_status on;
-            access_log  on;
             allow all;
         }
     }

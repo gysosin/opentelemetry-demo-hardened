@@ -1,4 +1,4 @@
-load_module modules/ngx_otel_module.so;
+load_module /usr/lib/nginx/modules/ngx_otel_module.so;
 
 pid /tmp/nginx.pid;
 
@@ -7,6 +7,8 @@ events {
 }
 
 http {
+    access_log /dev/stdout;
+
     otel_exporter {
         endpoint ${OTEL_COLLECTOR_HOST}:${OTEL_COLLECTOR_PORT_GRPC};
     }
@@ -16,7 +18,7 @@ http {
     otel_span_name image-provider;
 
 
-    include mime.types;
+    include /etc/nginx/mime.types;
     sendfile on;
     server {
         listen ${IMAGE_PROVIDER_PORT};
@@ -33,7 +35,6 @@ http {
 
         location /status {
             stub_status on;
-            access_log  on;
             allow all;
         }
     }
