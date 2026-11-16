@@ -71,8 +71,11 @@ Base images are pinned by digest, so nothing changes until you re-pin. To pick u
 
 ```sh
 src/hardened/refresh-digests.sh   # re-pins every base image to the newest digest of its tag
-make build                        # rebuild, then re-scan
+make build                        # rebuild
+src/hardened/scan-all.sh          # fresh Trivy/Grype/OSV DBs: source lockfiles + every published image
 ```
+
+New CVEs are published daily, so re-run `scan-all.sh` before every hand-off, not only after changes.
 
 ## Things to know if you swap base images
 
