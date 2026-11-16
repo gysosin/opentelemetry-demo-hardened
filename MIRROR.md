@@ -48,7 +48,7 @@ make start
 
 (Plain compose: `docker compose --env-file .env --env-file .env.override up -d --no-build`.)
 
-Open http://localhost:8080 (shop), /jaeger/ui, /grafana.
+Open <http://localhost:8080> (shop), `/jaeger/ui`, `/grafana`.
 
 ## Not included
 

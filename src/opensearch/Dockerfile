@@ -70,6 +70,10 @@ RUN set -e; cd /usr/share/opensearch; n=0; \
         cp "$new" "$(dirname "$old")/" && chown --reference="$old" "$(dirname "$old")/$b.jar" && rm "$old"; n=$((n+1)); \
       done; \
     done; echo "replaced $n jars"; test "$n" -ge 20; rm -rf /tmp/jars
+# org.json uses date versions, so it is swapped explicitly (opensearch-sql plugin)
+ADD --checksum=sha256:7dd2de1533e766e2b6c07d8194da85145ad313a167a4760050f5c9b6839604fe ${MAVEN}/org/json/json/20260814/json-20260814.jar /tmp/json-20260814.jar
+RUN set -e; cd /usr/share/opensearch/plugins/opensearch-sql; old=$(ls json-2*.jar); \
+    cp /tmp/json-20260814.jar . && chown --reference="$old" json-20260814.jar && rm "$old" /tmp/json-20260814.jar
 
 # Keep only these essential plugins:
 # - opensearch-security (authentication/authorization) - already disabled via env var
