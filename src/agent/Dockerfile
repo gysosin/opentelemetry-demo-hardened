@@ -17,9 +17,12 @@ ENV PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1
 RUN python -m venv --without-pip /venv
 ENV PATH="/venv/bin:$PATH"
 
-COPY src/agent/requirements.txt .
+COPY src/agent/requirements.txt src/agent/requirements-overrides.txt ./
 
-RUN pip --python /venv/bin/python install --no-cache-dir --require-hashes -r requirements.txt
+# requirements-overrides.txt: cbor2 6.x (GHSA-p6xp-9h6j-r278) although openfeature-flagd-core 2.0.0 caps cbor2<6;
+# flagd-core only calls cbor2.dumps(canonical=True), whose output is identical. Drop it once flagd-core allows cbor2 6.
+RUN pip --python /venv/bin/python install --no-cache-dir --require-hashes -r requirements.txt && \
+    pip --python /venv/bin/python install --no-cache-dir --require-hashes --no-deps -r requirements-overrides.txt
 
 # -----------------------------------------------------------------------------
 
