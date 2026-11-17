@@ -12,9 +12,30 @@
 #   - https://hub.docker.com/r/hexpm/elixir/tags - for the build image
 #   - https://hub.docker.com/_/debian/tags?name=bookworm-20250610-slim - for the release image
 #   - https://pkgs.org/ - resource for finding needed packages
-#   - Ex: docker.io/hexpm/elixir:1.20.1-erlang-28.5-debian-trixie-20260610-slim
+#   - Ex: docker.io/hexpm/elixir:1.20.5-erlang-28.5.0.8-debian-trixie-20261104-slim
 #
-FROM docker.io/hexpm/elixir:1.20.1-erlang-28.5-debian-trixie-20260610-slim@sha256:d80ab56d5f111c4285f20ea22ade8deafd00968f37722e7c8515070dfe86f98a AS base
+ARG BUILD_IMAGE=docker.io/hexpm/elixir:1.20.5-erlang-28.5.0.8-debian-trixie-20261104-slim@sha256:26e960d196dcd1f77e2be65e1c82ff8c22e3a688dc7efeb590484d767c5b1930
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest@sha256:cb7aa4681bef604e99ad3fb6fb365330a3ca24fcee56df0b60b27ac4983409eb
+ARG HEALTH_PROBE_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:9cbc2d08823a882efcd6702d85dba08831efbb8d2de4fe8cc20bae62294ea5fb
+ARG APK_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest-dev@sha256:1163d1e59aca3fa5cf73c23d5af2f25f88925ceac20dedf9bbd109372628b167
+
+# TCP health probe (same check as upstream's bash /dev/tcp).
+FROM ${HEALTH_PROBE_IMAGE} AS tcp-probe
+WORKDIR /src
+RUN printf '%s\n' 'package main' 'import ("net";"os";"time")' \
+      'func main(){c,err:=net.DialTimeout("tcp",os.Args[1],3*time.Second);if err!=nil{os.Exit(1)};c.Close()}' > main.go && \
+    go mod init tcpprobe && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /tcp-probe .
+
+# Shell and utilities for the release scripts, installed with apk into a fresh root (no busybox): dash is /bin/sh,
+# coreutils/sed/grep/gawk cover dirname, cut, date, dd, od, sed, grep and awk. The apk db is kept so scanners see every package.
+FROM ${APK_IMAGE} AS shell-rootfs
+USER root
+RUN apk add --no-cache --root /out --initdb --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories \
+      dash coreutils sed grep gawk glibc ld-linux wolfi-baselayout && rm -rf /out/var/cache/apk/* \
+    && ln -sf dash /out/usr/bin/sh
+COPY --from=tcp-probe /tcp-probe /out/usr/bin/tcp-probe
+
+FROM ${BUILD_IMAGE} AS base
 
 # install build dependencies
 RUN apt-get update \
@@ -83,28 +104,30 @@ RUN mix release
 
 # start a new build stage so that the final image will only contain
 # the compiled release and other runtime necessities
-FROM docker.io/debian:trixie-20260824-slim@sha256:d7e12182ce18b85b93007c1dedf31f2d29e01ccf3182cc4017c709b6259bc132 AS final
+FROM ${RUNTIME_IMAGE} AS final
 
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends libstdc++6 openssl locales ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
+# The release scripts need /bin/sh and a few utilities: dash + coreutils etc. (no busybox)
+COPY --from=shell-rootfs /out/ /
+USER 65532
 
-# Set the locale
-RUN sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen \
-  && locale-gen
-
-ENV LANG=en_US.UTF-8
-ENV LANGUAGE=en_US:en
-ENV LC_ALL=en_US.UTF-8
-
-WORKDIR "/app"
-RUN chown nobody /app
+ENV LANG=C.UTF-8
+ENV LC_ALL=C.UTF-8
+# no locale files in the runtime image; force UTF-8 file names in the VM
+ENV ELIXIR_ERL_OPTIONS="+fnu"
 
 # set runner ENV
 ENV MIX_ENV="prod"
 
 # Only copy the final release from the build stage
-COPY --from=builder --chown=nobody:root /app/_build/${MIX_ENV}/rel/flagd_ui ./
+COPY --from=builder --chown=65532:0 /app/_build/${MIX_ENV}/rel/flagd_ui /app/
+
+# ERTS links libtinfo (ncurses), which distroless lacks; copy it from the build image (arch-neutral glob)
+COPY --from=builder /usr/lib/*-linux-gnu/libtinfo.so.6* /opt/libtinfo/
+# The Erlang crypto NIF needs OpenSSL 3 with SM4; Wolfi's OpenSSL lacks EVP_sm4_*, so use the build image's (Debian) libcrypto (+ zlib, zstd)
+COPY --from=builder /usr/lib/*-linux-gnu/libcrypto.so.3 /usr/lib/*-linux-gnu/libz.so.1* /usr/lib/*-linux-gnu/libzstd.so.1* /opt/libtinfo/
+ENV LD_LIBRARY_PATH=/opt/libtinfo
+
+WORKDIR "/app"
 
 ARG FLAGD_UI_PORT=4000
 EXPOSE ${FLAGD_UI_PORT}
@@ -114,4 +137,6 @@ EXPOSE ${FLAGD_UI_PORT}
 # above and adding an entrypoint. See https://github.com/krallin/tini for details
 # ENTRYPOINT ["/tini", "--"]
 
-CMD ["sh", "-c", "ulimit -n 65536 && exec /app/bin/server"]
+ENTRYPOINT []
+# open-files limit (65536) is set by compose `ulimits`, so no shell wrapper is needed
+CMD ["/app/bin/server"]

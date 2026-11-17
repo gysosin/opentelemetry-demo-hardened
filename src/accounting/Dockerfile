@@ -1,9 +1,13 @@
 # Copyright The OpenTelemetry Authors
 # SPDX-License-Identifier: Apache-2.0
 
-FROM --platform=${BUILDPLATFORM} mcr.microsoft.com/dotnet/sdk:10.0.403@sha256:212fe4cb74627d5adf9817a4088906ae3edff1bd853bb27565d4b46731efe61e AS builder
+ARG BUILD_IMAGE=cgr.dev/chainguard/dotnet-sdk:latest-dev@sha256:3df4b36970671ef8acad2281e68f20518c01fb731d3bfcb8ed56480215d15a3a
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/aspnet-runtime:latest@sha256:5b9697925335d7ca7503afd1f222066b8ffb6498a6f1f48a70ba6dca6dfd8f41
+
+FROM --platform=${BUILDPLATFORM} ${BUILD_IMAGE} AS builder
 ARG TARGETARCH
 ARG BUILD_CONFIGURATION=Release
+USER root
 WORKDIR /src
 COPY ["/src/accounting/", "Accounting/"]
 COPY ["/pb/demo.proto", "Accounting/src/protos/demo.proto"]
@@ -17,20 +21,25 @@ RUN dotnet build "./Accounting.csproj" -r linux-$TARGETARCH -c $BUILD_CONFIGURAT
 FROM builder AS publish
 ARG TARGETARCH
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./Accounting.csproj" -r linux-$TARGETARCH -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "./Accounting.csproj" -r linux-$TARGETARCH -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false \
+ && mkdir -p /var/log/opentelemetry/dotnet
 
 # -----------------------------------------------------------------------------
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.14@sha256:1a48394b6f29d3a32c79d9edecd4abda0ecbe8776d567dbfc4590ed6979c740c
-USER app
+FROM ${RUNTIME_IMAGE}
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Runtime image has no shell, so instrument.sh cannot run: its environment is set here instead.
+COPY --from=publish --chown=65532:65532 /var/log/opentelemetry /var/log/opentelemetry
 
-USER root
-RUN mkdir -p "/var/log/opentelemetry/dotnet"
-RUN chown app "/var/log/opentelemetry/dotnet"
-RUN chown app "/app/instrument.sh"
-USER app
-ENV OTEL_DOTNET_AUTO_TRACES_ADDITIONAL_SOURCES=Accounting.Consumer
+ENV CORECLR_PROFILER_PATH=/app/OpenTelemetry.AutoInstrumentation.Native.so \
+    OTEL_DOTNET_AUTO_REDIRECT_ENABLED=false \
+    ASPNETCORE_HOSTINGSTARTUPASSEMBLIES=OpenTelemetry.AutoInstrumentation.AspNetCoreBootstrapper \
+    CORECLR_ENABLE_PROFILING=1 \
+    CORECLR_PROFILER="{918728DD-259F-4A6A-AC2B-B85E1B658318}" \
+    DOTNET_STARTUP_HOOKS=/app/OpenTelemetry.AutoInstrumentation.StartupHook.dll \
+    OTEL_DOTNET_AUTO_HOME=/app \
+    OTEL_DOTNET_AUTO_RULE_ENGINE_ENABLED=false \
+    OTEL_DOTNET_AUTO_TRACES_ADDITIONAL_SOURCES=Accounting.Consumer
 
-ENTRYPOINT ["./instrument.sh", "dotnet", "Accounting.dll"]
+ENTRYPOINT ["dotnet", "Accounting.dll"]

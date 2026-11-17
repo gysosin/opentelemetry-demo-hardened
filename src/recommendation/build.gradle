@@ -31,6 +31,9 @@ tasks.withType(JavaCompile).configureEach {
 
 dependencies {
     implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+    // jackson-databind CVE-2026-110879, fixed in 2.22.4 / 3.2.4, latest 2.23.0 / 3.3.0 (highest BOM version wins over Spring Boot's)
+    implementation platform("com.fasterxml.jackson:jackson-bom:2.23.0")
+    implementation platform("tools.jackson:jackson-bom:3.3.0")
     implementation platform("io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom:${opentelemetryInstrumentationVersion}")
 
     implementation "org.springframework.boot:spring-boot-starter-grpc-server",
@@ -44,6 +47,11 @@ dependencies {
             "dev.openfeature:sdk:${openFeatureSdkVersion}",
             "dev.openfeature.contrib.providers:flagd:${flagdProviderVersion}",
             "dev.openfeature.contrib.hooks:otel:${openFeatureOtelHookVersion}"
+
+    // transitive guava 33.6.0 has CVE-2026-102554, fixed in 33.7.2
+    constraints {
+        implementation "com.google.guava:guava:33.7.2-jre"
+    }
 
     testImplementation "org.springframework.boot:spring-boot-starter-grpc-server-test",
             "io.opentelemetry:opentelemetry-sdk-testing"

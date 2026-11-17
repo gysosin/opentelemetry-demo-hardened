@@ -61,7 +61,8 @@ dependencies {
                 "io.prometheus:prometheus-metrics-exporter-httpserver:${prometheusMetricsVersion}"
 
         runtimeOnly "com.fasterxml.jackson.core:jackson-core:${jacksonVersion}",
-                "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
+                "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}",
+                "com.google.guava:guava:33.7.2-jre"
     }
 }
 

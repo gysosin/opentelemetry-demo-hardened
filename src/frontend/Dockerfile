@@ -1,7 +1,11 @@
 # Copyright The OpenTelemetry Authors
 # SPDX-License-Identifier: Apache-2.0
 
-FROM docker.io/library/node:26.12.1-slim@sha256:94816674c62774da0d099a947bf4613b9e1972a2733abd0d0cd80e795f8411d0 AS builder
+ARG BUILD_IMAGE=docker.io/library/node:26.13.0-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest@sha256:cb7aa4681bef604e99ad3fb6fb365330a3ca24fcee56df0b60b27ac4983409eb
+ARG NODE_ROOTFS_IMAGE=cgr.dev/chainguard/node:latest-dev@sha256:be9a6457ffdfd97b0510cab010ac2188034f23d83c96c40f330f67847e70f2ed
+
+FROM ${BUILD_IMAGE} AS builder
 
 WORKDIR /app
 
@@ -31,7 +35,7 @@ RUN npm run build
 
 # -----------------------------------------------------------------------------
 
-FROM docker.io/library/node:26.12.1-slim@sha256:94816674c62774da0d099a947bf4613b9e1972a2733abd0d0cd80e795f8411d0 AS deps
+FROM ${BUILD_IMAGE} AS deps
 
 WORKDIR /app
 
@@ -42,7 +46,16 @@ RUN npm ci --omit=dev
 
 # -----------------------------------------------------------------------------
 
-FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:088a01637f22908632ba09018be2e0b516f2fa6f7869c191d29491139db43c78
+# Node runtime without npm/node-gyp (build-only tools with open advisories): install just nodejs and its
+# libraries into a fresh root with apk, so the package database still lists every library for scanners.
+FROM ${NODE_ROOTFS_IMAGE} AS node-rootfs
+USER root
+RUN apk add --no-cache --root /out --initdb --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories \
+      nodejs-26 glibc ld-linux ca-certificates-bundle wolfi-baselayout && rm -rf /out/var/cache/apk/*
+
+FROM ${RUNTIME_IMAGE}
+COPY --from=node-rootfs /out/ /
+ENTRYPOINT ["/usr/bin/node"]
 
 WORKDIR /app
 

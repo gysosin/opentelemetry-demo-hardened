@@ -2,9 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
-FROM ghcr.io/mlocati/php-extension-installer:2.13.2@sha256:4fd45396c16685266d32bf147a24ecd5e81029d3820295895bf4a90131190ac9 AS installer
+ARG BUILD_IMAGE=cgr.dev/chainguard/php:latest-dev@sha256:01b44be87535e31045e0773e82d31aa6bcc2d3571accebb0adf3b2a6cbdfaf98
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/php:latest@sha256:b7a296d7ba256871d0e4fb0207097a2d136a9261164e7f3af361ee8c2e428f34
 
-FROM docker.io/library/composer:2.11.1@sha256:8de2184c6de224f4689e8f80ed5f5edaf0030b6b8b7839a22a2bcb6722ac87d0 AS vendor
+FROM ${BUILD_IMAGE} AS vendor
+
+USER root
+
+# Extensions come from Wolfi packages; they are copied into the shell-less runtime below
+RUN apk add --no-cache composer \
+    php-8.5-opentelemetry php-8.5-protobuf php-8.5-pcntl
 
 WORKDIR /tmp/
 
@@ -18,15 +25,12 @@ RUN composer install \
     --no-dev \
     --prefer-dist
 
-FROM docker.io/library/php:8.5.12-cli-alpine3.24@sha256:d1fbbe78850d1eb9aa8f7da652ec5db61eb4c9377c8215cf5e23f3b528ed4f2b
+FROM ${RUNTIME_IMAGE}
 
-COPY --from=installer /usr/bin/install-php-extensions /usr/local/bin/
-
-RUN install-php-extensions opcache pcntl protobuf opentelemetry
+COPY --from=vendor /usr/lib/php/modules/ctype.so /usr/lib/php/modules/opentelemetry.so /usr/lib/php/modules/protobuf.so /usr/lib/php/modules/pcntl.so /usr/lib/php/modules/
+COPY --from=vendor /etc/php/conf.d/*ctype.ini /etc/php/conf.d/*opentelemetry.ini /etc/php/conf.d/*protobuf.ini /etc/php/conf.d/*pcntl.ini /etc/php/conf.d/
 
 WORKDIR /var/www
-
-USER www-data
 
 COPY --from=vendor /tmp/vendor/ vendor/
 
@@ -37,4 +41,5 @@ COPY ./src/quote/src/ src/
 ARG QUOTE_PORT=8090
 EXPOSE ${QUOTE_PORT}
 
-CMD ["php", "public/index.php"]
+ENTRYPOINT ["php"]
+CMD ["public/index.php"]

@@ -14,8 +14,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# https://mcr.microsoft.com/v2/dotnet/sdk/tags/list
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.403@sha256:212fe4cb74627d5adf9817a4088906ae3edff1bd853bb27565d4b46731efe61e AS base
+ARG BUILD_IMAGE=cgr.dev/chainguard/dotnet-sdk:latest-dev@sha256:3df4b36970671ef8acad2281e68f20518c01fb731d3bfcb8ed56480215d15a3a
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/aspnet-runtime:latest@sha256:5b9697925335d7ca7503afd1f222066b8ffb6498a6f1f48a70ba6dca6dfd8f41
+ARG HEALTH_PROBE_BUILD_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:9cbc2d08823a882efcd6702d85dba08831efbb8d2de4fe8cc20bae62294ea5fb
+
+FROM --platform=$BUILDPLATFORM ${BUILD_IMAGE} AS base
+USER root
 ARG TARGETARCH
 
 WORKDIR /usr/src/app/
@@ -23,7 +27,7 @@ WORKDIR /usr/src/app/
 COPY ./src/cart/ ./
 COPY ./pb/ ./pb/
 
-RUN dotnet restore ./tests/cart.tests.csproj -r linux-musl-$TARGETARCH
+RUN dotnet restore ./tests/cart.tests.csproj -r linux-$TARGETARCH
 
 FROM base AS test
 
@@ -35,18 +39,19 @@ FROM base AS builder
 # BuildKit skips unused stages, so depend on the test marker to require tests before building the release.
 COPY --from=test /tmp/cart-tests-passed /tmp/cart-tests-passed
 
-RUN dotnet publish ./src/cart.csproj -r linux-musl-$TARGETARCH --no-restore -o /cart
+RUN dotnet publish ./src/cart.csproj -r linux-$TARGETARCH --no-restore -o /cart
 
 # -----------------------------------------------------------------------------
 
-# https://mcr.microsoft.com/v2/dotnet/runtime-deps/tags/list
-FROM ghcr.io/grpc-ecosystem/grpc-health-probe:v0.4.61@sha256:9df7b8dfbaf01d20eaedcd6de084c557074046f87cfc0413b7939ae18087c249 AS grpc-health-probe
+# Built from source with a current Go toolchain so the probe carries no stdlib/x-net CVEs.
+FROM ${HEALTH_PROBE_BUILD_IMAGE} AS grpc-health-probe
+RUN GOBIN=/out CGO_ENABLED=0 go install github.com/grpc-ecosystem/grpc-health-probe@v0.4.62
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0.12-alpine3.23@sha256:ec7978b6668931a141e5a6d5b831aea858e4f8fa908ca75900299e40fb17529e
+FROM ${RUNTIME_IMAGE}
 
 WORKDIR /usr/src/app/
 COPY --from=builder /cart/ ./
-COPY --from=grpc-health-probe /ko-app/grpc-health-probe /bin/grpc_health_probe
+COPY --from=grpc-health-probe /out/grpc-health-probe /bin/grpc_health_probe
 
 ENV DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE=false
 

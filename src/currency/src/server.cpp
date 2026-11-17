@@ -344,12 +344,14 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  if (argc < 2) {
+  // port from argv[1], else CURRENCY_PORT (lets the image run without a shell)
+  const char* port_arg = argc >= 2 ? argv[1] : std::getenv("CURRENCY_PORT");
+  if (port_arg == nullptr) {
     std::cout << "Usage: currency <port>";
     return 0;
   }
 
-  uint16_t port = atoi(argv[1]);
+  uint16_t port = atoi(port_arg);
 
   auto tracer_provider = initTracer();
   auto meter_provider = initMeter();
