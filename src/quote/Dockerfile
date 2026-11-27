@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
-ARG BUILD_IMAGE=cgr.dev/chainguard/php:latest-dev@sha256:01b44be87535e31045e0773e82d31aa6bcc2d3571accebb0adf3b2a6cbdfaf98
-ARG RUNTIME_IMAGE=cgr.dev/chainguard/php:latest@sha256:b7a296d7ba256871d0e4fb0207097a2d136a9261164e7f3af361ee8c2e428f34
+ARG BUILD_IMAGE=cgr.dev/chainguard/php:latest-dev@sha256:04cba86b54d0ef4c9417a484b46798ffa5b89fd260da6defd0da487f94b87086
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/php:latest@sha256:7636b4e0ba0170585a592fe5ee81fe086d6f0a544e667c23c53ce9c34e2e233e
 
 FROM ${BUILD_IMAGE} AS vendor
 
@@ -11,7 +11,7 @@ USER root
 
 # Extensions come from Wolfi packages; they are copied into the shell-less runtime below
 RUN apk add --no-cache composer \
-    php-8.5-opentelemetry php-8.5-protobuf php-8.5-pcntl
+    php-8.6-opentelemetry php-8.6-protobuf php-8.6-pcntl
 
 WORKDIR /tmp/
 

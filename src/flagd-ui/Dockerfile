@@ -15,9 +15,9 @@
 #   - Ex: docker.io/hexpm/elixir:1.20.5-erlang-28.5.0.8-debian-trixie-20261104-slim
 #
 ARG BUILD_IMAGE=docker.io/hexpm/elixir:1.20.5-erlang-28.5.0.8-debian-trixie-20261104-slim@sha256:26e960d196dcd1f77e2be65e1c82ff8c22e3a688dc7efeb590484d767c5b1930
-ARG RUNTIME_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest@sha256:cb7aa4681bef604e99ad3fb6fb365330a3ca24fcee56df0b60b27ac4983409eb
-ARG HEALTH_PROBE_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:9cbc2d08823a882efcd6702d85dba08831efbb8d2de4fe8cc20bae62294ea5fb
-ARG APK_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest-dev@sha256:1163d1e59aca3fa5cf73c23d5af2f25f88925ceac20dedf9bbd109372628b167
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest@sha256:a96ba3c8d5ffc646e1092c03d72000b5e2ccd9f6cda695d6342a0e31ce4d52ee
+ARG HEALTH_PROBE_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:636f4705d07bbacc1cc9c7abde2fd42caa3ec85103556a9743e2b2db0809bd3b
+ARG APK_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest-dev@sha256:8d40849fd06a95a443b54db262b96b27748878dd5b31d13fb2f5486ff945f3cb
 
 # TCP health probe (same check as upstream's bash /dev/tcp).
 FROM ${HEALTH_PROBE_IMAGE} AS tcp-probe

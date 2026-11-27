@@ -1,8 +1,8 @@
 # Copyright The OpenTelemetry Authors
 # SPDX-License-Identifier: Apache-2.0
 
-ARG BUILD_IMAGE=cgr.dev/chainguard/dotnet-sdk:latest-dev@sha256:3df4b36970671ef8acad2281e68f20518c01fb731d3bfcb8ed56480215d15a3a
-ARG RUNTIME_IMAGE=cgr.dev/chainguard/aspnet-runtime:latest@sha256:5b9697925335d7ca7503afd1f222066b8ffb6498a6f1f48a70ba6dca6dfd8f41
+ARG BUILD_IMAGE=cgr.dev/chainguard/dotnet-sdk:latest-dev@sha256:620ecbabfaffbc05eeed3870c4bd177e9313f5cab4766404486602a3ad25d884
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/aspnet-runtime:latest@sha256:3ae0eddd2cadf2ac521705463cef53de51f5fbe15b805250707701f66344fdb8
 
 FROM --platform=${BUILDPLATFORM} ${BUILD_IMAGE} AS builder
 ARG TARGETARCH
