@@ -1,9 +1,9 @@
 # Copyright The OpenTelemetry Authors
 # SPDX-License-Identifier: Apache-2.0
 
-ARG BUILD_IMAGE=cgr.dev/chainguard/jdk:latest-dev@sha256:e11e8fc301c2c02f4120af3563977131fee77ef59b6f132d844adabb98cfa3da
-ARG RUNTIME_IMAGE=cgr.dev/chainguard/jre:latest@sha256:7fc21d8a9318ddfe3319e029cbff2bd57b1273c87b2ea9e860d9604dd1d4b552
-ARG HEALTH_PROBE_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:9cbc2d08823a882efcd6702d85dba08831efbb8d2de4fe8cc20bae62294ea5fb
+ARG BUILD_IMAGE=cgr.dev/chainguard/jdk:latest-dev@sha256:03b9cce44cdb9aa554f2d39386ef4600b6c7abf2920cb481cae3873b4b49336b
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/jre:latest@sha256:1173cd7ad3db14b6755d6d86daf7118abedff96d6efd95b9f4d7793a4d38ec9a
+ARG HEALTH_PROBE_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:636f4705d07bbacc1cc9c7abde2fd42caa3ec85103556a9743e2b2db0809bd3b
 
 FROM --platform=${BUILDPLATFORM} ${BUILD_IMAGE} AS builder
 USER root

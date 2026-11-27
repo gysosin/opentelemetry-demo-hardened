@@ -13,6 +13,11 @@ ARG OTEL_JAVA_AGENT_VERSION
 # Alpine 3.24 has no 3.54.1+, so drop both instead of shipping the vulnerable lib.
 RUN apk upgrade --no-cache && apk del --no-cache gnupg
 
+# The image's Temurin JRE lags on security releases: replace it with the newest Temurin 21 Alpine JRE.
+ADD --checksum=sha256:72835f41a468ae949fc058f8ec6a73d303ca3e5ea165621e08aacb36bb537bba https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_alpine-linux_hotspot_21.0.13.1_2.tar.gz /tmp/jre.tar.gz
+RUN set -e; rm -rf /opt/java/openjdk; mkdir /opt/java/openjdk; \
+    tar -xzf /tmp/jre.tar.gz -C /opt/java/openjdk --strip-components=1; rm /tmp/jre.tar.gz; /opt/java/openjdk/bin/java -version
+
 # Replace vulnerable jars (jackson, jetty, jline, zstd-jni) with patched releases (matched by artifact name).
 ARG MAVEN=https://repo1.maven.org/maven2
 ADD --checksum=sha256:449798beb4c4ec26de9cc25b39ca2198036883fb905ca968cbef7136d19a25d9 ${MAVEN}/com/fasterxml/jackson/core/jackson-core/2.23.0/jackson-core-2.23.0.jar /tmp/jars/

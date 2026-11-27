@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 ARG BUILD_IMAGE=docker.io/library/gradle:9.8.2-jdk17@sha256:55af4a989cc9188c19668b32e52bbd2a0c801da3b849a6e8f5a25e2134845bf5
-ARG RUNTIME_IMAGE=cgr.dev/chainguard/jre:latest@sha256:7fc21d8a9318ddfe3319e029cbff2bd57b1273c87b2ea9e860d9604dd1d4b552
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/jre:latest@sha256:1173cd7ad3db14b6755d6d86daf7118abedff96d6efd95b9f4d7793a4d38ec9a
 
 FROM --platform=${BUILDPLATFORM} ${BUILD_IMAGE} AS builder
 

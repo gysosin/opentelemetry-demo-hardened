@@ -3,8 +3,8 @@
 
 # Runtime is chainguard/glibc-dynamic plus only python and the shared libraries Playwright's chromium links
 # (installed with apk into a fresh root so the package database still lists every library for scanners).
-ARG BUILD_IMAGE=cgr.dev/chainguard/python:latest-dev@sha256:9f76d277ca81d3079eb3be24c742de3b6598f032fc9943fed6951ff99e581d02
-ARG RUNTIME_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest@sha256:cb7aa4681bef604e99ad3fb6fb365330a3ca24fcee56df0b60b27ac4983409eb
+ARG BUILD_IMAGE=cgr.dev/chainguard/python:latest-dev@sha256:69e90282a0f83fcd7a8f3e94e93755f6d3e340280639c2bf6440522085c6ae90
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/glibc-dynamic:latest@sha256:a96ba3c8d5ffc646e1092c03d72000b5e2ccd9f6cda695d6342a0e31ce4d52ee
 ARG ROOTFS_IMAGE=${BUILD_IMAGE}
 
 FROM ${BUILD_IMAGE} AS builder
@@ -20,13 +20,15 @@ COPY ./src/load-generator/requirements.txt .
 RUN pip --python /venv/bin/python install --no-cache-dir --require-hashes -r requirements.txt
 # Playwright downloads its own chromium (the apk chromium's CVE fixes lag in the free repo)
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
-RUN playwright install chromium && chmod -R a+rX /opt/pw-browsers
+# Playwright's bundled node lags on security fixes: after installing chromium, point the driver at Wolfi's nodejs (runtime apk root)
+RUN playwright install chromium && chmod -R a+rX /opt/pw-browsers \
+    && ln -sf /usr/bin/node "$(python -c 'import os,playwright;print(os.path.dirname(playwright.__file__))')/driver/node"
 
 FROM ${ROOTFS_IMAGE} AS rootfs
 USER root
 COPY ./src/load-generator/prune_apk.py /prune_apk.py
 RUN apk add --no-cache --root /out --initdb --keys-dir /etc/apk/keys --repositories-file /etc/apk/repositories \
-      python-3.15 glibc ld-linux ca-certificates-bundle wolfi-baselayout \
+      python-3.15 nodejs-26 glibc ld-linux ca-certificates-bundle wolfi-baselayout \
       alsa-lib at-spi2-core avahi-libs cairo cups-libs dbus-libs font-opensans fontconfig freetype fribidi \
       glib harfbuzz libatk-1.0 libatk-bridge-2.0 libdrm libexpat1 libnspr libnss libx11 libxcb libxcomposite \
       libxdamage libxext libxfixes libxkbcommon libxrandr mesa-gbm pango libudev \

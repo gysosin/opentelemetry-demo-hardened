@@ -14,9 +14,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-ARG BUILD_IMAGE=cgr.dev/chainguard/dotnet-sdk:latest-dev@sha256:3df4b36970671ef8acad2281e68f20518c01fb731d3bfcb8ed56480215d15a3a
-ARG RUNTIME_IMAGE=cgr.dev/chainguard/aspnet-runtime:latest@sha256:5b9697925335d7ca7503afd1f222066b8ffb6498a6f1f48a70ba6dca6dfd8f41
-ARG HEALTH_PROBE_BUILD_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:9cbc2d08823a882efcd6702d85dba08831efbb8d2de4fe8cc20bae62294ea5fb
+ARG BUILD_IMAGE=cgr.dev/chainguard/dotnet-sdk:latest-dev@sha256:620ecbabfaffbc05eeed3870c4bd177e9313f5cab4766404486602a3ad25d884
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/aspnet-runtime:latest@sha256:3ae0eddd2cadf2ac521705463cef53de51f5fbe15b805250707701f66344fdb8
+ARG HEALTH_PROBE_BUILD_IMAGE=cgr.dev/chainguard/go:latest-dev@sha256:636f4705d07bbacc1cc9c7abde2fd42caa3ec85103556a9743e2b2db0809bd3b
 
 FROM --platform=$BUILDPLATFORM ${BUILD_IMAGE} AS base
 USER root
