@@ -11,8 +11,8 @@ const Banner = () => {
         <S.BannerImg />
       </S.ImageContainer>
       <S.TextContainer>
-        <S.Title>The best telescopes to see the world closer</S.Title>
-        <Link href="#hot-products"><S.GoShoppingButton>Go Shopping</S.GoShoppingButton></Link>
+        <S.Title>Find and book your ferry trip</S.Title>
+        <Link href="#hot-products"><S.GoShoppingButton>See our routes</S.GoShoppingButton></Link>
       </S.TextContainer>
     </S.Banner>
   );

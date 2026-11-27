@@ -306,49 +306,46 @@ public final class AdService {
   }
 
   private static ImmutableListMultimap<String, Ad> createAdsMap() {
-    Ad binoculars =
+    Ad hookOfHolland =
         Ad.newBuilder()
             .setRedirectUrl("/product/2ZYFJ3GM2N")
-            .setText("Roof Binoculars for sale. 50% off.")
+            .setText("Hook of Holland and Harwich: travel in luxury and in style, from 107.00€.")
             .build();
-    Ad explorerTelescope =
-        Ad.newBuilder()
-            .setRedirectUrl("/product/66VCHSJNUP")
-            .setText("Starsense Explorer Refractor Telescope for sale. 20% off.")
-            .build();
-    Ad colorImager =
+    Ad kielGothenburg =
         Ad.newBuilder()
             .setRedirectUrl("/product/0PUK6V6EV0")
-            .setText("Solar System Color Imager for sale. 30% off.")
+            .setText("Gothenburg and Kiel overnight, from 206.10€.")
             .build();
-    Ad opticalTube =
+    Ad frederikshavn =
+        Ad.newBuilder()
+            .setRedirectUrl("/product/LS4PSXUNUM")
+            .setText("Gothenburg and Frederikshavn in just 3 hours 30 minutes, from 99.60€.")
+            .build();
+    Ad trelleborg =
         Ad.newBuilder()
             .setRedirectUrl("/product/9SIQT8TOJO")
-            .setText("Optical Tube Assembly for sale. 10% off.")
+            .setText("Trelleborg and Rostock, from 62.90€.")
             .build();
-    Ad travelTelescope =
-        Ad.newBuilder()
-            .setRedirectUrl("/product/1YMWWN1N4O")
-            .setText(
-                "Eclipsmart Travel Refractor Telescope for sale. Buy one, get second kit for free")
-            .build();
-    Ad solarFilter =
+    Ad gdynia =
         Ad.newBuilder()
             .setRedirectUrl("/product/6E92ZMYYFZ")
-            .setText("Solar Filter for sale. Buy two, get third one for free")
+            .setText("Karlskrona and Gdynia: go for a mini cruise, from 92.50€.")
             .build();
-    Ad cleaningKit =
+    Ad cairnryan =
         Ad.newBuilder()
-            .setRedirectUrl("/product/L9ECAV7KIM")
-            .setText("Lens Cleaning Kit for sale. Buy one, get second one for free")
+            .setRedirectUrl("/product/OLJCESPC7Z")
+            .setText("Cairnryan and Belfast in just 2 hours 15 minutes, from 185.50€.")
+            .build();
+    Ad holyhead =
+        Ad.newBuilder()
+            .setRedirectUrl("/product/1YMWWN1N4O")
+            .setText("Dublin and Holyhead: just a short sail away, from 179.50€.")
             .build();
     return ImmutableListMultimap.<String, Ad>builder()
-        .putAll("binoculars", binoculars)
-        .putAll("telescopes", explorerTelescope)
-        .putAll("accessories", colorImager, solarFilter, cleaningKit)
-        .putAll("assembly", opticalTube)
-        .putAll("travel", travelTelescope)
-        // Keep the books category free of ads to ensure the random code branch is tested
+        .putAll("scandinavia", kielGothenburg, frederikshavn)
+        .putAll("baltic", trelleborg, gdynia, hookOfHolland)
+        .putAll("irish-sea", cairnryan, holyhead)
+        // Keep the north-sea category free of ads to ensure the random code branch is tested
         .build();
   }
 

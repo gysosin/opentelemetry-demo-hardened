@@ -21,13 +21,13 @@ const Footer = () => {
   return (
     <S.Footer>
       <div>
-        <p>This website is hosted for demo purpose only. It is not an actual shop.</p>
+        <p>This website is hosted for demo purposes only. It is not an actual Stena Line booking site.</p>
         <p>
           <span data-cy={CypressFields.SessionId}>session-id: {sessionId}</span>
         </p>
       </div>
       <p>
-        @ {currentYear} OpenTelemetry (<a href="https://github.com/open-telemetry/opentelemetry-demo">Source Code</a>)
+        © {currentYear} Stena Line demo, built on the OpenTelemetry Demo
       </p>
       <PlatformFlag />
     </S.Footer>

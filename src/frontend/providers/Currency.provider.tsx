@@ -16,7 +16,7 @@ interface IContext {
 
 export const Context = createContext<IContext>({
   currencyCodeList: [],
-  selectedCurrency: 'USD',
+  selectedCurrency: 'EUR',
   setSelectedCurrency: () => ({}),
 });
 

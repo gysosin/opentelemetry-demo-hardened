@@ -50,6 +50,15 @@ make start
 
 Open <http://localhost:8080> (shop), `/jaeger/ui`, `/grafana`.
 
+## Stena Line build (branch `stenaline`)
+
+Same images, published with the tag prefix `stenaline-` instead of `hardened-`
+(frontend, image-provider, ad and load-generator are rebuilt with the Stena Line skin;
+the rest are identical to `hardened-*`). Run the copy loop in section 1 with
+`stenaline-$t` in place of `hardened-$t`, then use `DEMO_VERSION=stenaline` and the
+`stenaline-` tags in `.env.override`. Products come from `src/postgresql/init.sql`
+(Stena Line routes, EUR); every service reports `client.name=stenaline`.
+
 ## Not included
 
 - `frontend-tests` (Cypress UI tests, not part of the running demo) still has CRITICAL/HIGH findings;

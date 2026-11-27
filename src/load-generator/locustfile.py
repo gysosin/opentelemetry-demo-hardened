@@ -102,12 +102,10 @@ def get_flagd_value(FlagName):
     return client.get_integer_value(FlagName, 0)
 
 categories = [
-    "binoculars",
-    "telescopes",
-    "accessories",
-    "assembly",
-    "travel",
-    "books",
+    "irish-sea",
+    "north-sea",
+    "scandinavia",
+    "baltic",
     None,
 ]
 
@@ -293,11 +291,11 @@ if browser_traffic_enabled:
                     # Wait for Roof Binoculars image to load (awaiting successful XHR response in less than 15 seconds)
                     async with page.expect_event(
                         "response",
-                        predicate=lambda r: '/images/products/RoofBinoculars.jpg' in r.url and r.status == 200,
+                        predicate=lambda r: '/images/products/HarwichHookOfHolland.jpg' in r.url and r.status == 200,
                         timeout=15000
                     ):
                         await page.goto("/", wait_until="domcontentloaded")
-                    await page.click('p:has-text("Roof Binoculars")')
+                    await page.click('p:has-text("Ferry to Hook of Holland and Harwich")')
                     await page.wait_for_load_state("domcontentloaded")
                     await page.click('button:has-text("Add To Cart")')
                     await page.wait_for_load_state("domcontentloaded")

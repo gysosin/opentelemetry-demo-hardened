@@ -5,15 +5,15 @@ import { DefaultTheme } from 'styled-components';
 
 const Theme: DefaultTheme = {
   colors: {
-    otelBlue: '#5262A8',
-    otelYellow: '#EAAA3B',
-    otelGray: '#403F4B',
-    otelRed: '#FB7181',
-    backgroundGray: 'rgba(64, 63, 75, 0.1)',
-    lightBorderGray: 'rgba(82, 98, 168, 0.3)',
-    borderGray: '#2E2437',
-    textGray: '#29293E',
-    textLightGray: '#78788C',
+    otelBlue: '#004a93',
+    otelYellow: '#ea143d',
+    otelGray: '#123d66',
+    otelRed: '#ea143d',
+    backgroundGray: '#f4f4f4',
+    lightBorderGray: 'rgba(0, 74, 147, 0.3)',
+    borderGray: '#123d66',
+    textGray: '#1a1a1a',
+    textLightGray: '#6b6b6b',
     white: '#FFFFFF',
   },
   breakpoints: {

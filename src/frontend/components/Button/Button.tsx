@@ -4,16 +4,16 @@
 import styled, { css } from 'styled-components';
 
 const Button = styled.button<{ $type?: 'primary' | 'secondary' | 'link' }>`
-  background-color: #5262a8;
+  background-color: #ea143d;
   color: white;
   display: inline-block;
-  border: solid 1px #5262a8;
+  border: solid 1px #ea143d;
   padding: 8px 16px;
   outline: none;
   font-weight: 700;
   font-size: 20px;
   line-height: 27px;
-  border-radius: 10px;
+  border-radius: 24px;
   height: 62px;
   cursor: pointer;
 
@@ -21,14 +21,14 @@ const Button = styled.button<{ $type?: 'primary' | 'secondary' | 'link' }>`
     $type === 'secondary' &&
     css`
       background: none;
-      color: #5262a8;
+      color: #004a93;
     `};
 
   ${({ $type = 'primary' }) =>
     $type === 'link' &&
     css`
       background: none;
-      color: #5262a8;
+      color: #004a93;
       border: none;
     `};
 `;
