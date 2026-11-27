@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Keep this tag aligned with src/grafana/provisioning/datasources/opensearch.yaml.
-ARG RUNTIME_IMAGE=docker.io/opensearchproject/opensearch:3.9.0@sha256:3b55f6b6249cfdb92b52ee59adc8a266203ba9ef9f5d82544fad6f1af2f3609e
+ARG RUNTIME_IMAGE=docker.io/opensearchproject/opensearch:3.9.0@sha256:3bf4fe26aeb9f7b03c0ebcb1302bb24e855ee6b89fd926d26a71a83ef6f7e076
 
 FROM ${RUNTIME_IMAGE}
 
@@ -12,6 +12,11 @@ USER 0
 RUN yum update -y --releasever=latest && yum clean all && rm -rf /var/cache/yum
 # The bundled pip/setuptools wheels (only used by python's ensurepip/venv) are old and flagged by OSV; opensearch never uses them.
 RUN rm -f /usr/share/python3-wheels/*.whl
+
+# The bundled JDK lags on security releases: replace it with the same major from Eclipse Temurin.
+ADD --checksum=sha256:760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0 https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz /tmp/jdk.tar.gz
+RUN set -e; cd /usr/share/opensearch; owner=$(stat -c %u:%g jdk); rm -rf jdk; mkdir jdk; \
+    tar -xzf /tmp/jdk.tar.gz -C jdk --strip-components=1; chown -R "$owner" jdk; rm /tmp/jdk.tar.gz; jdk/bin/java -version
 
 # Remove plugins in dependency order - remove dependent plugins first
 # These plugins are not needed for basic log storage and retrieval in the demo

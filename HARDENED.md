@@ -82,8 +82,9 @@ New CVEs are published daily, so re-run `scan-all.sh` before every hand-off, not
 - **No shell in runtime images.** Health checks in the compose files call binaries directly
   (`valkey-cli`, `/bin/tcp-probe`, `/usr/bin/tcp-probe`, `/healthcheck`). If your base image has a shell you
   can switch them back to `CMD-SHELL`; if it has neither, keep the probe stages.
-- **Postgres**: Chainguard runs `/var/lib/postgres/initdb` scripts; compose mounts `init.sql` there and
-  at the official path, so both images work.
+- **Postgres**: `src/postgresql/init.sql` (schema + product catalogue) is baked into the image at both
+  `/var/lib/postgres/initdb` (Chainguard) and `/docker-entrypoint-initdb.d` (official), so no mount is needed.
+  It only runs on an empty data directory: delete the old database volume to load a changed catalogue.
 - **Memory limits**: checkout, product-catalog, shipping (20→40M), flagd-ui (200→300M), ad and
   fraud-detection (300→400M) and opensearch (1G→1.5G) were raised; the rebuilt images were OOM-killed
   at upstream's limits.

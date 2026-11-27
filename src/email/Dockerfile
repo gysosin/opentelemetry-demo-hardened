@@ -1,8 +1,8 @@
 # Copyright The OpenTelemetry Authors
 # SPDX-License-Identifier: Apache-2.0
 
-ARG BUILD_IMAGE=cgr.dev/chainguard/ruby:latest-dev@sha256:0606f6f9459799ff60eafaab9f959b49254b6fa28ffaab210aab5a92c411ce11
-ARG RUNTIME_IMAGE=cgr.dev/chainguard/ruby:latest@sha256:b37d7a8228febf6ea887872def1eaa4f2157730055c49ec35b055e37ab9ebdc3
+ARG BUILD_IMAGE=cgr.dev/chainguard/ruby:latest-dev@sha256:a90f73ee05e47148e49ce3d9993443e5077cef090c56c93396c54c57045461b1
+ARG RUNTIME_IMAGE=cgr.dev/chainguard/ruby:latest@sha256:0ff55afff5e7b88774ed428e144c4269c5e851977246926f44ea5b9cdac1f4ae
 
 FROM ${BUILD_IMAGE} AS builder
 
