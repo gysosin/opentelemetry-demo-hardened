@@ -20,7 +20,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 160M
+          memory: 256M  # raised: hardened build OOM-killed under load at the old limit
     restart: unless-stopped
     environment:
       - KAFKA_ADDR
@@ -99,7 +99,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 620M
+          memory: 1G  # raised: hardened build OOM-killed under load at the old limit
     restart: unless-stopped
     environment:
       - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://${KAFKA_HOST}:9092

@@ -106,7 +106,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1536M  # raised from 1G: hardened build OOM-killed at the old limit
+          memory: 2G  # raised: hardened build OOM-killed under load at the old limit
     restart: unless-stopped
     environment:
       - cluster.name=demo-cluster

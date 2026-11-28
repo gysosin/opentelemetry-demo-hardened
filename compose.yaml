@@ -126,7 +126,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 40M  # raised from 20M: hardened build OOM-killed at the old limit
+          memory: 80M  # raised: hardened build OOM-killed under load at the old limit
     restart: unless-stopped
     ports:
       - "${CHECKOUT_PORT}"
@@ -190,7 +190,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 20M
+          memory: 64M  # raised: hardened build OOM-killed under load at the old limit
     restart: unless-stopped
     ports:
       - "${CURRENCY_PORT}"
@@ -331,7 +331,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 90M
+          memory: 200M  # raised: hardened build OOM-killed under load at the old limit
     restart: unless-stopped
     ports:
       - "${ENVOY_PORT}:${ENVOY_PORT}"
@@ -479,7 +479,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 140M
+          memory: 200M  # raised: hardened build OOM-killed under load at the old limit
     restart: unless-stopped
     ports:
       - "${PAYMENT_PORT}"
@@ -528,7 +528,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 40M  # raised from 20M: hardened build OOM-killed at the old limit
+          memory: 100M  # raised: hardened build OOM-killed under load at the old limit
     restart: unless-stopped
     ports:
       - "${PRODUCT_CATALOG_PORT}"
@@ -661,7 +661,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 40M  # raised from 20M: hardened build OOM-killed at the old limit
+          memory: 80M  # raised: hardened build OOM-killed under load at the old limit
     restart: unless-stopped
     ports:
       - "${SHIPPING_PORT}"
