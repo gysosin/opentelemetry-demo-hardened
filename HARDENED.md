@@ -86,7 +86,7 @@ New CVEs are published daily, so re-run `scan-all.sh` before every hand-off, not
   `/var/lib/postgres/initdb` (Chainguard) and `/docker-entrypoint-initdb.d` (official), so no mount is needed.
   It only runs on an empty data directory: delete the old database volume to load a changed catalogue.
 - **Memory limits**: checkout, product-catalog, shipping (20→40M), flagd-ui (200→300M), ad and
-  fraud-detection (300→400M) and opensearch (1G→1.5G) were raised; the rebuilt images were OOM-killed
+  fraud-detection (300→400M), opensearch (1G→1.5G) and astronomy-db (80→256M; Postgres 18 was OOM-killed under load) were raised; the rebuilt images were OOM-killed
   at upstream's limits.
 - **accounting** runs with OTel .NET auto-instrumentation set via `ENV` (no `instrument.sh`, no shell).
 
