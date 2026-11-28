@@ -730,6 +730,9 @@ services:
   flagd-ui:
     image: ${IMAGE_NAME}:${DEMO_VERSION}-flagd-ui
     container_name: flagd-ui
+    # the image runs as non-root (65532); ./src/flagd is a host bind mount owned by the host user, so run as root
+    # like upstream to let the UI save flag changes (Kubernetes uses a writable volume instead)
+    user: "0:0"
     build:
       context: ./
       dockerfile: ${FLAGD_UI_DOCKERFILE}
