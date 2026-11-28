@@ -733,6 +733,9 @@ services:
     # the image runs as non-root (65532); ./src/flagd is a host bind mount owned by the host user, so run as root
     # like upstream to let the UI save flag changes (Kubernetes uses a writable volume instead)
     user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]  # only to write the host-owned flag file
+    security_opt: ["no-new-privileges:true"]
     build:
       context: ./
       dockerfile: ${FLAGD_UI_DOCKERFILE}
