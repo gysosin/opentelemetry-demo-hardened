@@ -48,8 +48,8 @@ dependencies {
     implementation("org.apache.logging.log4j:log4j-core:2.26.1")
     implementation("org.slf4j:slf4j-api:2.0.20")
     // Pin transitive jars flagged by CVE scans
-    implementation("at.yawk.lz4:lz4-java:1.11.4")
-    implementation("com.google.guava:guava:33.7.2-jre")
+    implementation("at.yawk.lz4:lz4-java:1.14.0")
+    implementation("com.google.guava:guava:33.8.0-jre")
     implementation(platform("com.fasterxml.jackson:jackson-bom:2.23.0"))
     implementation(platform("io.netty:netty-bom:4.2.20.Final"))
     implementation("com.fasterxml.jackson.core:jackson-core")
